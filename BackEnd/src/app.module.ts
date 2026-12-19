@@ -19,6 +19,7 @@ import { PlanningModule } from './planning/planning.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { LandingPageModule } from './landing-pages/landing-page.module';
 import { ApiClientModule } from './api-clients/api-client.module';
+import { PersonalTasksModule } from './personal-tasks/personal-tasks.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ApiClientModule } from './api-clients/api-client.module';
     PlanningModule,
     LandingPageModule,
     ApiClientModule,
+    PersonalTasksModule,
   ],
   controllers: [AppController],
   providers: [AppService], // { provide: APP_GUARD, useClass: AuthGuard }],

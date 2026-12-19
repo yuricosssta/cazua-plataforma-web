@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Inter } from 'next/font/google';
 import { ReduxProvider } from "@/providers/ReduxProvider";
-import { cn } from "../lib/utils";
 import { ThemeProvider } from "../providers/ThemeProvider";
 import AuthInitializer from "@/providers/AuthInitializer";
-import { Toaster as Toast } from 'sonner';
+import { SonnerToaster } from "@/components/ui/SonnerToaster";
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -41,15 +40,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
-      <body className={cn(
-      )}>
+    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
+      <body>
         <ThemeProvider>
           <ReduxProvider>
             <AuthInitializer>
               {children}
-              <Toast richColors position="top-right" />
-              {/* <Toast className="text-sm" position="top-right" /> */}
+              <SonnerToaster />
             </AuthInitializer>
           </ReduxProvider>
         </ThemeProvider>

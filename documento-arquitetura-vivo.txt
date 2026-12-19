@@ -1,3 +1,66 @@
+=== SPRINT 45 - 19/12/2026 ===
+### Resumo Técnico de Fechamento: Persistência Online das Tarefas Pessoais por Organização, Migração Silenciosa Idempotente, Restauração (Desfazer), SSR no ThemeProvider e Refinamentos de UX (BackEnd & FrontEnd)
+
+**1. Contexto e Necessidade**
+
+O painel **Minhas Tarefas** (`PersonalTasksPanel.tsx`) armazenava as tarefas pessoais do usuário por organização exclusivamente no navegador via `localStorage` (`@cazua:tasks_${orgId}_${userId}`). A demanda exigiu evoluir o recurso para persistência online em banco de dados (MongoDB) como fonte da verdade, mantendo o `localStorage` como cache de abertura instantânea e garantindo que usuários com tarefas já salvas localmente não perdessem nenhum dado na transição.
+
+**2. Decisões de Arquitetura (Multi-tenancy, Retenção, Migração Idempotente, React Query e UX)**
+
+* **Módulo Dedicado `BackEnd/src/personal-tasks/`:**
+  - **Schema e Índices (`personal-task.schema.ts` / `personal-task.interface.ts`):** Campos `organizationId`, `userId`, `clientId` (opcional, sem `default: null`), `text` (1–500 caracteres), `completed`, `completedAt`, `isActive` (soft delete obrigatório, sem hard delete) e timestamps (`createdAt`/`updatedAt`). Criados índices compostos `(organizationId, userId, isActive, completed, createdAt)` e índice único parcial em `(organizationId, userId, clientId)` (`partialFilterExpression: { clientId: { $type: 'string' } }`).
+  - **Repository Abstrato + Mongoose (`PERSONAL_TASK_REPOSITORY`):** Isolamento total de acesso ao banco; IDs convertidos via `new Types.ObjectId(...)`; `softDelete` (`isActive: false`) e `restore` (`isActive: true`); `bulkInsert` via `insertMany({ ordered: false })` tolerante apenas a erros de chave duplicada (`11000`); `findByClientId` e `findExistingClientIds` sem filtrar `isActive: true` para impedir que tarefas excluídas em um navegador voltem a aparecer a partir do cache antigo de outro.
+  - **Service (`PersonalTaskService`):** Sem importação/injeção de Models do Mongoose. Regra de listagem retornando todas as tarefas ativas **pendentes** mais as **concluídas nos últimos 30 dias** (`completedAt >= now - 30d`), ordenadas por pendentes primeiro e mais recentes no topo (concluídas há mais de 30 dias permanecem no banco como histórico, apenas ocultas da listagem padrão).
+  - **DTOs Zod e Controller (`PersonalTaskController`):** Rotas `GET`, `POST`, `POST /sync`, `PATCH /:taskId`, `DELETE /:taskId` e `POST /:taskId/restore` em `/organizations/:orgId/personal-tasks`, protegidas por `AuthGuard` + `TenantGuard` (acesso estritamente privado por `(organizationId, userId)` para `OWNER`, `ADMIN` e `MEMBER`), validação `@Body(new ZodValidationPipe(...))` no parâmetro e verificação explícita `:orgId === req.organizationId`.
+
+* **Migração Silenciosa e Idempotente (`localStorage` → MongoDB):**
+  - Na primeira carga de cada navegador sem a flag `@cazua:tasks_migrated_${orgId}_${userId}`, o hook `usePersonalTasks` sanitiza os registros da chave legada `@cazua:tasks_${orgId}_${userId}` e envia em lotes de até `500` itens para `POST .../sync` preservando `clientId` (UUID original), `text`, `completed` e `createdAt` (`completedAt = createdAt` para tarefas já concluídas migradas).
+  - A chave legada só é removida e a flag de migração só é gravada após confirmação de sucesso da API; em falha de rede, os itens permanecem preservados localmente para nova tentativa.
+
+* **Camada BFF, `getQueryClient()`, Cache Local e Mutações Otimistas (FrontEnd):**
+  - **QueryClient padronizado (`getQueryClient.ts`):** Criado helper conforme checklist Next.js App Router + React Query (`staleTime: 60s`, nova instância no servidor e singleton `browserQueryClient` no navegador, desidratação de queries `pending` e `shouldRedactErrors: () => false`).
+  - **SSR desbloqueado (`ThemeProvider.tsx` & `layout.tsx`):** Removido `dynamic(..., { ssr: false })` do `next-themes` que bloqueava o SSR de toda a árvore `children`; adicionado `suppressHydrationWarning` em `<html>`.
+  - **BFF e Service:** Rotas Next.js em `src/app/api/organizations/[orgId]/personal-tasks/**` (incluindo `/sync` e `/[taskId]/restore`) encaminhando `Authorization`, `x-org-id` e `x-org-role`; serviço `personalTaskService.ts` usando `fetchBff`.
+  - **Hook `usePersonalTasks.ts`:** Cache sincronizado em `@cazua:tasks_cache_${orgId}_${userId}`, abertura instantânea com revalidação em segundo plano, sincronização entre abas via evento `storage`, mutações otimistas (`addTask`, `toggleTask`, `deleteTask`, `restoreMutation`) com rollback granular + `toast.error` e ação **"Desfazer"** no toast ao excluir tarefa (`POST .../restore`), além de `errorMessage` exposto ao painel.
+
+* **Refinamentos de UX e Tema Global (`belezura`):**
+  - **`SonnerToaster.tsx` & `layout.tsx`:** Wrapper client da Sonner sincronizado com `resolvedTheme` do `next-themes`, posicionado em `bottom-right` (alcance do polegar no mobile) com variáveis semânticas (`bg-card`, `text-foreground`, `border-border`, `bg-primary`, `rounded-md`); limpeza de `className={cn()}` vazio e `<Toast />` comentado.
+  - **`PersonalTasksPanel.tsx`:** Uso estrito de `rounded-md` e tokens semânticos; alvos de toque `44px` no mobile (`min-h-11`/`h-11`) com conjunto `[checkbox + texto]` unificado em um único botão e `gap-2`; botão excluir visível em telas touch (`opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100`) e `hover:text-destructive`; `<label className="sr-only">Nova tarefa</label>`, placeholder `"Nova tarefa..."` e `text-base sm:text-sm` no input (evita zoom no iOS); agrupamento visual **Pendentes** / **Concluídas (N)** colapsável (`aria-expanded`, recolhido por padrão quando há pendências e `> 5` itens); `border-transparent` nas concluídas (sem salto de 1px), remoção de opacidade dupla sobre `text-muted-foreground`, `focus-visible:ring-1 focus-visible:ring-primary`, `:active` e `disabled:cursor-not-allowed`; skeleton estruturado no loading, `Loader2` (`role="status"`) em `isPendingSync`; contador `tabular-nums` a partir de 400 caracteres, normalização de `[\r\n]+` em `handlePaste` com aviso de truncamento e banner de erro contextual com `errorMessage` e botão **"Tentar novamente"**.
+
+* **Verificações Executadas:**
+  - **BackEnd:** `personal-task.service.spec.ts` e `personal-task.controller.spec.ts` (`supertest`) com `25/25` testes passando; `eslint` em `src/personal-tasks/**/*.ts` com `0 erros` (`2 avisos` do padrão de import de `{ Types } from 'mongoose'`); `tsc -p BackEnd/tsconfig.build.json --noEmit --incremental false` aprovado. *(Observação: `nest build` local encontrou `EACCES` ao remover `BackEnd/dist/api`, pertencente a `nobody:nogroup`; na suíte completa, `9` suítes pré-existentes não relacionadas falharam.)*
+  - **FrontEnd:** `tsc -p FrontEnd/tsconfig.json --noEmit` aprovado sem erros. *(Observação: `next build` dentro do sandbox foi impedido apenas por ausência de rede para baixar `Inter` de `fonts.googleapis.com`.)*
+  - **Auditoria UX (`belezura`):** reauditoria final sem blockers críticos (Jakob, Hick, Miller e Doherty em conformidade; restando apenas microajustes opcionais de `aria-live`, `pointer:fine` em tablets, `min-h-11` nos botões do toast e `text-xs`/ícone semântico no banner de erro).
+
+**3. Arquivos Criados ou Alterados**
+
+- `BackEnd/src/personal-tasks/schemas/models/personal-task.interface.ts` *(novo)*
+- `BackEnd/src/personal-tasks/schemas/personal-task.schema.ts` *(novo)*
+- `BackEnd/src/personal-tasks/dto/personal-task.zod.ts` *(novo)*
+- `BackEnd/src/personal-tasks/repositories/personal-task.repository.ts` *(novo)*
+- `BackEnd/src/personal-tasks/repositories/mongoose/personal-task.mongoose.repository.ts` *(novo)*
+- `BackEnd/src/personal-tasks/services/personal-task.service.ts` *(novo)*
+- `BackEnd/src/personal-tasks/controllers/personal-task.controller.ts` *(novo)*
+- `BackEnd/src/personal-tasks/personal-tasks.module.ts` *(novo)*
+- `BackEnd/src/personal-tasks/services/personal-task.service.spec.ts` *(novo)*
+- `BackEnd/src/personal-tasks/controllers/personal-task.controller.spec.ts` *(novo)*
+- `BackEnd/src/app.module.ts` (registro de `PersonalTasksModule`)
+- `FrontEnd/src/lib/query/getQueryClient.ts` *(novo)*
+- `FrontEnd/src/providers/ThemeProvider.tsx` (uso de `getQueryClient()` e import direto de `next-themes` para preservar SSR)
+- `FrontEnd/src/components/ui/SonnerToaster.tsx` *(novo)* (Toaster tematizado com `next-themes` e tokens semânticos em `bottom-right`)
+- `FrontEnd/src/app/layout.tsx` (`suppressHydrationWarning`, integração de `SonnerToaster` e limpeza de código comentado/`cn()`)
+- `FrontEnd/src/app/api/organizations/[orgId]/personal-tasks/route.ts` *(novo)*
+- `FrontEnd/src/app/api/organizations/[orgId]/personal-tasks/sync/route.ts` *(novo)*
+- `FrontEnd/src/app/api/organizations/[orgId]/personal-tasks/[taskId]/route.ts` *(novo)*
+- `FrontEnd/src/app/api/organizations/[orgId]/personal-tasks/[taskId]/restore/route.ts` *(novo)*
+- `FrontEnd/src/types/personalTask.ts` *(novo)*
+- `FrontEnd/src/lib/services/personalTaskService.ts` *(novo)*
+- `FrontEnd/src/lib/hooks/usePersonalTasks.ts` *(novo)*
+- `FrontEnd/src/components/dashboard/PersonalTasksPanel.tsx` (integração com `usePersonalTasks` e refinamentos completos de UX/acessibilidade)
+- `documento-arquitetura-vivo.txt` (registro do fechamento técnico da Sprint 45)
+
+---
+
 === SPRINT 44 - 24/11/2026 ===
 ### Resumo Técnico de Fechamento: Correção da Validação Zod nos Cadastros Interno e Externo, Padronização de Pipes HTTP, Testes de Pipeline e Refinamentos de UX (BackEnd & FrontEnd)
 
