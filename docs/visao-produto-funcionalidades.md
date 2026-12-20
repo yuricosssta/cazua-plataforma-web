@@ -1,6 +1,6 @@
 # Visão de Produto, Funcionalidades e Análise Estratégica — Sistema Cazuá
 
-> **Status:** Baseado integralmente na arquitetura e no código implementados no monorepo `grupocazua` (`BackEnd/` e `FrontEnd/`) até dezembro de 2026 (Sprint 45).
+> **Status:** Baseado integralmente na arquitetura e no código implementados no monorepo `grupocazua` (`BackEnd/` e `FrontEnd/`) até dezembro de 2026 (Sprint 46).
 > **Objetivo:** Servir como referência única para **posicionamento comercial** (pitch, landing page, proposta de valor), **documentação de produto** (onboarding interno e arquitetura de negócio) e **análise estratégica de gaps** (roadmap competitivo).
 
 ---
@@ -15,7 +15,7 @@ Enquanto ERPs tradicionais do setor exigem implantações longas e pesadas — e
 
 | Dor na Rotina Atual (WhatsApp + Excel + Drive) | Como o Sistema Cazuá Resolve Hoje |
 | :--- | :--- |
-| **Demandas e decisões se perdem em conversas e e-mails** | Cada obra ou demanda recebe protocolo único (`{SIGLA}.{AAAA}{MM}{0001}`), status claro e timeline cronológica auditável (`TimelineEvent`) centralizando comentários, documentos, mudanças de fase e pareceres. |
+| **Demandas e decisões se perdem em conversas e e-mails** | Cada obra ou demanda recebe protocolo único (`{SIGLA}.{AAAA}{MM}{0001}`), status claro e timeline cronológica auditável (`TimelineEvent`) centralizando comentários, documentos, mudanças de fase e pareceres; além do módulo **Publicações** para centralizar comunicados internos, procedimentos e instruções normativas. |
 | **Priorização subjetiva ("quem grita mais alto")** | Triagem técnica baseada na **Matriz GUT** (Gravidade × Urgência × Tendência, score de `1` a `125`) registrada junto ao parecer técnico. |
 | **Desvios, perdas e furos no estoque sem responsável** | Almoxarifado Central com catálogo único, fluxo de **Requisição de Material (RM)** com aprovação total/parcial ou recusa justificada, devolução de sobras e **estorno contábil imutável** (sem deleção física ou edição destrutiva). |
 | **Custo real da obra só aparece no fechamento (ou nunca)** | Cada entrada grava o custo unitário *snapshot* e cada alocação líquida (saída menos devolução) apropria automaticamente o **Custo Direto Acumulado por Obra**, quebrado em Material, Mão de Obra, Equipamento e Capital/Verba. |
@@ -28,17 +28,17 @@ Enquanto ERPs tradicionais do setor exigem implantações longas e pesadas — e
 #### Construtoras e Empreiteiras (Pequeno e Médio Porte)
 - **Dor central:** desperdício e descontrole de material entre o pátio central e múltiplas obras simultâneas, dificultando saber o custo real de cada empreendimento.
 - **Pitch direto:** *"Saia das planilhas de estoque e das requisições pelo WhatsApp. Controle entradas por NF, aprove solicitações de campo com baixa automática e acompanhe o custo direto acumulado de cada obra em tempo real."*
-- **Módulos-chave:** Almoxarifado Central (RM, envio direto, devolução, estorno auditável), Custo Direto por Obra, Obras/Demandas, Acervo Digital (R2) e Planejamento (consulta de composições).
+- **Módulos-chave:** Almoxarifado Central (RM, envio direto, devolução, estorno auditável), Custo Direto por Obra, Obras/Demandas, Publicações (procedimentos e avisos), Acervo Digital (R2) e Planejamento (consulta de composições).
 
 #### Gestoras de Projetos / PMOs de Engenharia e Manutenção Predial ou Industrial
 - **Dor central:** grande volume de demandas técnicas dispersas, dificuldade em justificar prioridades para a diretoria/clientes e retrabalho na emissão de pareceres formais com evidências.
 - **Pitch direto:** *"Centralize toda a carteira de demandas com protocolo único, priorize com Matriz GUT e emita pareceres técnicos timbrados com geolocalização, fotos e histórico auditável em minutos."*
-- **Módulos-chave:** Projetos e Demandas (6 status + Matriz GUT), Parecer Técnico com mapa/GPS e PDF multi-assinantes, Timeline unificada, Equipes/RBAC e Minhas Tarefas sincronizadas.
+- **Módulos-chave:** Projetos e Demandas (6 status + Matriz GUT), Parecer Técnico com mapa/GPS e PDF multi-assinantes, Timeline unificada, Publicações (instruções normativas e comunicados), Equipes/RBAC e Minhas Tarefas sincronizadas.
 
 #### Setor Público / Prefeituras / Secretarias de Obras
 - **Dor central:** exigência de rastreabilidade para auditoria e órgãos de controle, padronização de protocolos/documentos oficiais, priorização transparente de demandas municipais e referência em tabelas oficiais (SINAPI).
 - **Pitch direto:** *"Governança, transparência e trilha de auditoria pronta para prestação de contas: protocolo automático, parecer técnico oficial em papel timbrado, consulta a composições de referência por UF/competência e almoxarifado sem exclusão física de registros."*
-- **Módulos-chave:** Protocolo `{SIGLA}.{AAAA}{MM}{0001}`, Soft Delete + Estorno Contábil Imutável, PDF oficial timbrado com múltiplos assinantes, Importação em massa de demandas (CSV), Base de Composições (`Planning`) e Acervo Digital com controle de exclusão por administrador.
+- **Módulos-chave:** Protocolo `{SIGLA}.{AAAA}{MM}{0001}`, Soft Delete + Estorno Contábil Imutável, PDF oficial timbrado com múltiplos assinantes, Publicações (atos internos, normas e avisos), Importação em massa de demandas (CSV), Base de Composições (`Planning`) e Acervo Digital com controle de exclusão por administrador.
 
 ---
 
@@ -115,13 +115,19 @@ flowchart LR
   - Mutações otimistas e ação **"Desfazer"** ao excluir tarefa (via *soft delete* e rota `/restore`).
 - **Activity Log:** timeline unificada dos eventos recentes de toda a organização.
 
-### 2.5. Acervo Digital (Cloudflare R2)
+### 2.5. Publicações (Comunicados Internos, Procedimentos e Instruções Normativas)
+- **Arquitetura no código:** `BackEnd/src/posts/` | `BackEnd/src/summary/` | `FrontEnd/src/app/(main)/dashboard/posts/` | `FrontEnd/src/components/posts/`
+- **Propósito central:** centralizar informações oficiais da organização — **comunicados internos, procedimentos operacionais padrão (POPs), instruções normativas e avisos** — com busca por título, conteúdo ou autor e paginação.
+- **Editor Markdown com prévia:** criação e edição com `MDEditor`, prévia renderizada (`MarkdownPreview`), controle de publicação imediata (`published`) e restrição de autoria/edição/exclusão para `ADMIN` e `OWNER`.
+- **Organização de texto corporativo com IA (`POST /summary/text` via BFF `/api/summary/text`):** botão *"Organizar conteúdo com IA"* validado com `ZodValidationPipe` no BackEnd e prompt reescrito na Sprint 46 para redação técnica e corporativa, preservando integralmente fatos, códigos, prazos e responsáveis.
+
+### 2.6. Acervo Digital (Cloudflare R2)
 - **Arquitetura no código:** `BackEnd/src/storage/` | `FrontEnd/src/app/(main)/dashboard/storage/`
 - Upload direto via **URLs pré-assinadas** (Cloudflare R2), sem trafegar binários pelo servidor da API.
 - Controle e dedução de franquia de armazenamento (`storageUsed`) em bytes/MB conforme o plano da organização.
 - Listagem de ativos da empresa e exclusão restrita a `ADMIN` e `OWNER`.
 
-### 2.6. Multi-Tenancy, Governança (RBAC), Branding e Operação SaaS
+### 2.7. Multi-Tenancy, Governança (RBAC), Branding e Operação SaaS
 - **Arquitetura no código:** `BackEnd/src/organization/` | `BackEnd/src/users/` | `BackEnd/src/auth/` | `FrontEnd/src/app/(main)/dashboard/{people,settings,master-admin}/`
 - **Multi-tenancy lógico:** isolamento estrito por `x-org-id` e `x-org-role` com troca rápida de empresa via `OrgSwitcher` (um mesmo usuário pode atuar em múltiplas construtoras, clientes ou secretarias).
 - **Gestão de Equipe (RBAC):** convite/cadastro de colaboradores com cargos (`OWNER`, `ADMIN`, `MEMBER`, `VIEWER`), edição de cargo e remoção com proteção contra autoedição/autoremovação.
@@ -137,11 +143,11 @@ flowchart LR
 
 | Papel / Persona | Rotina Sem o Cazuá | O Que Faz no Cazuá Hoje | Ganho Concreto |
 | :--- | :--- | :--- | :--- |
-| **Diretor / Sócio / Secretário de Obras** | Pede status em reuniões semanais ou grupos de WhatsApp; só descobre estouro de material no fim do mês. | Acompanha indicadores no Painel Geral, consulta o Custo Direto Acumulado por obra e audita a timeline e os pareceres emitidos. | Visibilidade executiva em tempo real sem depender de planilhas consolidadas manualmente. |
-| **Engenheiro / Gestor de Obras** | Monta pareceres no Word, cola fotos manualmente, perde histórico de versões e prioriza demandas no feeling. | Recebe demandas protocoladas, aplica Matriz GUT, emite parecer técnico com GPS/mapa/anexos e exporta PDF timbrado com assinantes. | Padronização técnica, economia de horas por parecer e defesa objetiva das prioridades. |
+| **Diretor / Sócio / Secretário de Obras** | Pede status em reuniões semanais ou grupos de WhatsApp; só descobre estouro de material no fim do mês e perde comunicados em grupos. | Acompanha indicadores no Painel Geral, consulta o Custo Direto Acumulado por obra, publica comunicados/instruções normativas em **Publicações** e audita a timeline e pareceres. | Visibilidade executiva em tempo real e canal oficial único de diretrizes e avisos. |
+| **Engenheiro / Gestor de Obras** | Monta pareceres no Word, cola fotos manualmente, perde histórico de versões e prioriza demandas no feeling. | Recebe demandas protocoladas, aplica Matriz GUT, emite parecer técnico com GPS/mapa/anexos, exporta PDF timbrado e consulta procedimentos vigentes em **Publicações**. | Padronização técnica, economia de horas por parecer e defesa objetiva das prioridades. |
 | **Almoxarife / Suprimentos** | Anota retiradas em caderno ou planilha; não sabe qual obra levou o material nem se houve devolução. | Registra entradas por NF, aprova/recusa RMs com baixa automática, controla devoluções e corrige erros via estorno auditável. | Fim do "furo de estoque fantasma" e rastreabilidade completa de quem pediu, aprovou e recebeu. |
 | **Orçamentista / Planejamento** | Procura planilhas SINAPI antigas em pastas locais, perdendo tempo filtrando insumos manualmente. | Pesquisa composições e insumos multi-referência (UF/mês/ano) com expansão instantânea dos itens e coeficientes. | Consulta centralizada e padronizada para toda a equipe técnica. |
-| **Equipe de Campo / Fiscal** | Envia fotos soltas e pedidos de material sem contexto pelo celular. | Solicita materiais via RM vinculada à obra, registra eventos na timeline, gerencia suas tarefas pessoais e consulta o acervo. | Comunicação estruturada e fim do "eu pedi semana passada e ninguém viu". |
+| **Equipe de Campo / Fiscal** | Envia fotos soltas, pedidos de material sem contexto e não tem onde conferir normas/procedimentos atualizados. | Solicita materiais via RM vinculada à obra, registra eventos na timeline, consulta procedimentos/avisos em **Publicações**, gerencia tarefas pessoais e acessa o acervo. | Comunicação estruturada, normas sempre à mão e fim do "eu pedi semana passada e ninguém viu". |
 
 ### 3.2. Aderência por Segmento
 
@@ -160,11 +166,12 @@ Além do core operacional de obras, almoxarifado e planejamento, o repositório 
 | Módulo | Estado Atual no Código | Veredito Estratégico | Justificativa e Ação Recomendada |
 | :--- | :--- | :--- | :--- |
 | **API Clients** (`BackEnd/src/api-clients/`, aba no Master Admin) | **Ativo e maduro.** Credenciais `x-client-id`/`x-client-secret` (SHA-256 + `timingSafeEqual`), `allowedOrgIds`, rotação de segredo e recuperação de senha dinâmica por app parceira. | **Manter como Infraestrutura / Add-on Enterprise** | Excelente alavanca B2B para integrar apps de campo, ERPs externos ou portais municipais sem compartilhar o JWT secret da plataforma. |
-| **Transcrição de Áudio** (`/transcription`) e **Resumo de Texto** (`/summary/text`) | **Implementados no backend**, porém expostos como utilitários isolados e sem fluxo nativo no core de obras. | **Reorientar e Embutir no Core Operacional** | Como ferramentas soltas, geram pouco valor percebido. **Oportunidade de alto impacto:** embutir diretamente dentro de **Emitir Parecer / Diário de Obra**, permitindo que o engenheiro em campo grave um áudio e a IA transcreva e estruture o texto técnico automaticamente. |
-| **Landing Pages Multi-tenant** (`/sites/[domain]`) e **Leads** (`BackEnd/src/landing-pages/`) | **Ativos no backend/middleware** (subdomínio dinâmico por `hostname`, tema HSL, conteúdo MDX e captura de leads). | **Reposicionar como Add-on Comercial / Portal Externo** | Não deve ser vendido junto no pitch do ERP de obras, pois confunde o comprador técnico. Para **construtoras**, vira add-on opcional de vitrine/captação. Para **PMOs e prefeituras**, é uma base excelente para evoluir para **Portal de Transparência e Abertura de Demandas** públicas. |
-| **Publicações / Blog** (`BackEnd/src/posts/`, `/dashboard/posts`) | **Ativo no menu principal** dentro da seção `"Gerenciamento"` na `Sidebar.tsx`. | **Remover do Menu Principal (Add-on ou Descontinuar)** | Hoje aparece lado a lado com *Almoxarifado Central* e *Projetos e Demandas*, o que gera ruído na percepção de produto para engenheiros e gestores. Manter apenas como recurso opcional atrelado ao add-on de Landing Pages — ou descontinuar se não houver clientes usando. |
-| **Marketing / Gerador de Reels** (`BackEnd/src/summary/summary.controller.ts`, `/dashboard/marketing/reels`) | **Comentado/oculto** na `Sidebar.tsx`, mas com rota, página e schema ainda no repositório. | **Descontinuar do Produto Principal (ou Desmembrar)** | Não conversa com nenhum dos 3 ICPs operacionais (construtora, PMO, setor público) e dilui o foco de engenharia e governança. Se tiver tração isolada, deve virar um micro-SaaS separado fora do monorepo principal. |
-| **Links Mortos de Monetização** (`Receita`, `Pedidos`, `Descontos` em `Sidebar.tsx`) | **Array não utilizado** (`monetizationLinks`) declarado dentro do componente da barra lateral. | **Limpar Código Morto** | Remover para evitar confusão técnica interna e não sugerir falsamente a existência de módulos financeiros/e-commerce. |
+| **Transcrição de Áudio** (`POST /transcription/upload`) e **Organização de Texto** (`POST /summary/text`) | **Endurecidos e ativos (Sprint 46).** `TranscriptionController` agora protegido por `AuthGuard` e sem rota legada de YouTube. `SummaryModule` agora validado via `ZodValidationPipe`, consumido via BFF `/api/summary/text` e com prompt corporativo/técnico ativo em **Publicações**. | **Reorientar Transcrição para o Core Operacional** | `Summary` já agrega valor direto em **Publicações**. Próximo passo da Onda 1: plugar `POST /transcription/upload` + `summary/text` dentro de **Emitir Parecer / Diário de Obra** para ditar relatos técnicos em campo. |
+| **Landing Pages Multi-tenant** (`/sites/[domain]`) e **Leads** (`BackEnd/src/landing-pages/`) | **Ativos no backend/middleware e em Configurações** (subdomínio dinâmico por `hostname`, tema HSL, conteúdo MDX e captura de leads). | **Reposicionar como Add-on Comercial / Portal Externo** | Não deve ser vendido junto no pitch do ERP de obras, pois confunde o comprador técnico. Para **construtoras**, vira add-on opcional de vitrine/captação. Para **PMOs e prefeituras**, é uma base excelente para evoluir para **Portal de Transparência e Abertura de Demandas** públicas. |
+| **Marketing / Gerador de Reels** (`summary/reels`, `/dashboard/marketing/reels`, `reel.schema.ts`) | **Removido na Sprint 46** (sem apagar eventual coleção histórica no MongoDB). | **Removido do Produto** | Foge dos 3 ICPs operacionais e diluía o foco em engenharia e governança. |
+| **Código Morto e Órfãos** (`monetizationLinks`, `AdmPost.tsx`, `TextSummarizer.tsx`, `reunion.instructions.ts`, `transcription.dto.ts`) | **Removidos na Sprint 46.** | **Limpeza Concluída** | Eliminada dívida técnica e ruído visual/conceitual no repositório. |
+
+> **Nota sobre o módulo Publicações:** reclassificado na Sprint 46 como **Core Operacional (seção 2.5)** por ser o repositório oficial de comunicados internos, procedimentos, instruções normativas e avisos da organização.
 
 ---
 
@@ -196,10 +203,10 @@ Régua competitiva utilizada: **Sienge** (ERP completo e pesado para construtora
 ### 5.3. Sugestão de Roadmap em 3 Ondas
 
 #### Onda 1 — Curto Prazo (Fechar o Ciclo Técnico e Ativar Diferenciais já Construídos)
-1. **IA de Campo Nativa no Parecer / RDO:** reutilizar `/transcription` e `/summary/text` (já existentes) dentro do `EmitParecerModal` para ditar e estruturar pareceres técnicos a partir de áudio.
+1. **IA de Campo Nativa no Parecer / RDO:** reutilizar `POST /transcription/upload` (já blindado com `AuthGuard`) e `POST /summary/text` (já validado com Zod via BFF) dentro do `EmitParecerModal` para ditar e estruturar pareceres técnicos a partir de áudio.
 2. **RDO Estruturado (versão web/mobile responsiva):** evoluir o tipo `REPORT` da timeline com clima, efetivo, equipamentos, atividades e galeria de fotos padronizada.
 3. **Notificações Ativas:** alertas in-app e por e-mail (via Resend já integrado) para RM pendente/aprovada/recusada, estoque negativo/mínimo e mudança de status de obra.
-4. **Limpeza de Produto:** retirar `Publicações` do menu principal `"Gerenciamento"`, remover código morto (`monetizationLinks`) e desabilitar/desmembrar o módulo de `Reels`.
+4. **✅ Limpeza de Produto (Concluída na Sprint 46):** módulo **Publicações** mantido e posicionado no core (com prompt corporativo/técnico e textos padronizados); módulo `Marketing / Reels` e códigos mortos/órfãos (`monetizationLinks`, `AdmPost`, `TextSummarizer`, `reunion.instructions`, rota legada YouTube) removidos; `Summary` e `Transcription` blindados com `AuthGuard`, `ZodValidationPipe` e BFF `/api/summary/text`.
 
 #### Onda 2 — Médio Prazo (Conectar Planejamento, Custo e Execução)
 1. **Orçamento por Obra (Orçado × Realizado):** conectar `Planning` (composições SINAPI) aos `Projects`, com cálculo de BDI, quantitativos e comparação direta contra o `ProjectCostSummary` do almoxarifado.

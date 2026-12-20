@@ -1,3 +1,66 @@
+=== SPRINT 46 - 20/12/2026 ===
+### Resumo Técnico de Fechamento: Limpeza de Produto (Onda 1), Remoção de Reels/Código Morto, Alinhamento de Publicações, Hardening BFF/Zod/AuthGuard em Summary e Transcription e Visão de Produto (BackEnd, FrontEnd & Docs)
+
+**1. Contexto e Necessidade**
+
+A partir do alinhamento de visão de produto (`docs/visao-produto-funcionalidades.md`), iniciou-se a **Onda 1 — Limpeza de Produto**, com foco em eliminar módulos fora do ICP (`Marketing / Reels`), limpar código morto e órfãos no repositório, reconhecer formalmente o módulo **Publicações** como recurso core de comunicados internos, procedimentos, instruções normativas e avisos, e corrigir pendências de BFF, validação Zod e autenticação encontradas nos serviços de IA (`Summary` e `Transcription`).
+
+**2. Decisões de Arquitetura (Limpeza, Segurança, Alinhamento de Publicações e Documentação)**
+
+* **Remoção Completa de `Marketing / Reels` e Código Morto (Sem Excluir Dados Históricos no Banco):**
+  - **BackEnd:** Removidos `reel.schema.ts`, `reel.interface.ts`, `reunion.instructions.ts`, `transcription.dto.ts` (diretórios vazios limpos), método `createReels` / rota `POST /summary/reels/generate`, imports de `MongooseModule`/`HttpModule`/`OrganizationModule` não usados em `SummaryModule` e rota legada de YouTube (`POST /transcription`, `YtDlpWrap`, `downloadAudio`) em `TranscriptionModule`. Nenhuma coleção histórica no MongoDB foi removida.
+  - **FrontEnd:** Removidos `dashboard/marketing/reels/page.tsx`, `components/summary/ReelGenerator.tsx`, BFF `/api/summary/reels/generate/route.ts`, `validations/summary.zod.ts`, componentes órfãos `AdmPost.tsx` e `TextSummarizer.tsx`, o array morto `monetizationLinks` (`Receita`, `Pedidos`, `Descontos`) e imports não usados em `Sidebar.tsx` e `settings/page.tsx`.
+  - **Preservados:** `TranscriptionModule` (`POST /transcription/upload`), `AudioTranscriber.tsx`, `TranscriptionModal.tsx` e `transcriptionService.ts` (para futura integração nativa com Parecer/RDO na Onda 1), além de `LandingPageSettings` em Configurações (reposicionado na documentação como Add-on/Portal Externo).
+
+* **Hardening de Segurança, Validação Zod e BFF em `Summary` e `Transcription`:**
+  - **`SummaryController` (`POST /summary/text`):** Payload passou a ser validado com `summarizeTextSchema` (`text` com `trim`, `min(1)`, `max(100000)`) via `@Body(new ZodValidationPipe(summarizeTextSchema))` no parâmetro (seguindo padrão da Sprint 44).
+  - **`SummaryService`:** Instanciação explícita `new OpenAI({ apiKey })` e remoção de `console.log` com conteúdo do usuário.
+  - **`TranscriptionController`:** Adicionado `@UseGuards(AuthGuard)` no nível da classe (antes exposto publicamente), sanitização de `originalname` com `path.basename` em `TranscriptionService` e adição de `AuthModule` em `TranscriptionModule`.
+  - **`summaryService.ts` (FrontEnd):** Migrado de chamada direta `${NEST_API_URL}/summary/text` para a rota BFF interna `/api/summary/text` (mantendo `response.text()` no sucesso por tratar-se de `text/plain; charset=utf-8`).
+
+* **Alinhamento do Módulo `Publicações` (Core Operacional):**
+  - Mantido no menu principal `"Gerenciamento"` na `Sidebar.tsx` como central oficial de **comunicados internos, procedimentos, instruções normativas e avisos**.
+  - Prompt `summaryInstructions` reescrito de redação escolar legada para **Redator Técnico e Corporativo Sênior** em português (Brasil), preservando códigos, prazos, responsáveis, normas e valores citados, com formatação limpa em Markdown.
+  - Textos legados de `"post"` padronizados em `PostForm.tsx` e `PostList.tsx`, com subtítulo descritivo e remoção do bloco comentado de `AudioTranscriber` em `PostForm.tsx`.
+
+* **Testes HTTP (`supertest`) e Verificações Executadas:**
+  - **BackEnd:** Criados `summary.controller.spec.ts` (4 testes) e `transcription.controller.spec.ts` (3 testes) com `AuthGuard` real (`JwtModule` com `issuer: 'cazua'`, `audience: 'cazua-api'`), validando `401` sem token, `400` via `ZodValidationPipe`, `200`/`201` autenticados e `404` para as rotas removidas (`/summary/reels/generate` e `POST /transcription`): **`2/2` suítes (`7/7` testes) passando** via `npx jest --config jest.config.ts`. *(Nota: `pnpm run test` falhou na verificação prévia de lockfile `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` devido a `pnpm.overrides` no `package.json`, então o Jest foi executado diretamente via `npx jest`.)*
+  - **ESLint e Type-Check BackEnd:** `npx eslint "src/summary/**/*.ts" "src/transcription/**/*.ts"` com **`0` erros e `0` avisos**; `npx tsc -p tsconfig.build.json --noEmit --incremental false` aprovado sem erros.
+  - **Type-Check FrontEnd:** `npx tsc --noEmit` aprovado sem erros (validado novamente após as correções de UX).
+  - **Grep de Referências:** zero referências quebradas a `ReelGenerator`, `AdmPost`, `TextSummarizer`, `reels/generate` (exceto o teste de `404`), `monetizationLinks`, `reunion.instructions`, `transcription.dto` ou `transcribeFromYoutube`.
+
+* **Refinamentos de UX e Auditoria `belezura` (Aprovada — 0 Blockers):**
+  - **`Sidebar.tsx`:** Removido botão `X` duplicado no mobile; ícones padronizados (`LayoutDashboard`, `Package`, `FolderKanban`); rota ativa cobre sub-rotas (`startsWith` + `aria-current="page"`); backdrop `bg-background/80`; fechamento via `Escape`; alvos `44px` e `focus-visible:ring-*`.
+  - **`dashboard/settings/page.tsx`:** Todos os `rounded-sm` padronizados para `rounded-md`; layout responsivo `flex-col sm:flex-row`; hierarquia visual ajustada (`bg-primary` só no CTA principal, `bg-secondary` nos demais); modais acessíveis (`role="dialog"`, `aria-modal`, `aria-labelledby`, `Escape`, backdrop click e `bg-background/80`) com botões `h-11 sm:h-10` e `X` `44px`.
+  - **`PostForm.tsx`:** Contraste de alertas corrigido (`text-destructive` sobre `bg-destructive/10` com `role="alert"`); `noValidate` + validação inline (`fieldErrors`) + normalização `normalizeImageUrl` (`inputMode="url"`); `<fieldset disabled={isBusy}>` evitando race condition durante processamento da IA; spinners `Loader2`, botão **Desfazer organização**, abas `Editar / Prévia` (`role="tablist"`), `resolvedTheme` e checkbox `rounded-md` com alvo `44px`.
+  - **`PostList.tsx`:** Cabeçalho responsivo (`flex-col sm:flex-row`), busca com spinner `Loader2` e botão limpar (`X` + no empty state), modal de confirmação de exclusão acessível (substituindo `window.confirm()`) com `deletingId` e feedback via `sonner`, `formatPostDate` (guarda contra `Invalid Date`), `stripMarkdown` no resumo, `gap-6`, skeleton cards, retry no erro, `Editar`/`Deletar` separados (`justify-between`, `h-11 sm:h-9`), paginação `h-11 sm:h-9` e seletores tipados com `RootState`.
+  - **Reauditoria `belezura`:** **Aprovada sem blockers** (restam apenas 3 notas opcionais não bloqueantes: alvos `h-9`/`36px` internos no mobile em *Editar/Prévia* e limpar busca, verificação do `deletePost.rejected` no `postsSlice` e focus trap nativo via `Dialog`/`AlertDialog` do Shadcn/Radix).
+
+* **Navegação, Retorno e Descarte Seguro em Todo o Fluxo de Publicações:**
+  - **`postsSlice.ts`:** Separação de `detailStatus` / `detailError` do `status` da listagem, `rejectWithValue` padronizado nos 5 thunks (`extractErrorMessage`), sincronização de `state.currentPost` em `updatePost.fulfilled` e limpeza em `deletePost.fulfilled`.
+  - **`PostForm.tsx`:** Adicionadas props `onCancel`, `submitLabel` e `onDirtyChange` (detecção de alterações em relação ao baseline), barra de ações responsiva (`Cancelar` + envio) e abas `Editar / Prévia` ajustadas para `min-h-[44px]` no mobile.
+  - **`UnsavedChangesModal.tsx` *(novo)*:** Modal acessível (`role="dialog"`, `aria-modal`, `Escape`, backdrop `bg-background/80`, `rounded-md`) para confirmar descarte quando há alterações não salvas.
+  - **`posts/new/page.tsx`:** Removida classe inválida `pt-30`; adicionado botão **Voltar para publicações** + `Cancelar` protegidos por `UnsavedChangesModal`, estado local `isSubmitting`, feedback `toast.success` e redirecionamento para o detalhe criado (`/dashboard/posts/${created.id}`).
+  - **`posts/[id]/edit/page.tsx`:** Removida classe inválida `pt-30`; navegação superior (**Voltar para a publicação** / **Todas as publicações**) + `Cancelar` protegidos por `UnsavedChangesModal`, skeleton/erro com retry (`detailStatus`/`detailError`), `await dispatch(updatePost(...)).unwrap()` evitando redirecionamento em falso e substituição de `window.confirm()` por modal acessível de exclusão.
+  - **`posts/[id]/page.tsx` e `BlogPostContent.tsx`:** Skeleton/erro com retry (`detailStatus`/`detailError`), separação de carregamento vs. *"Publicação não encontrada"*, fallback `onError` na imagem de capa, rótulos padronizados (*"Voltar para publicações"*), botão **Editar** no topo e rodapé para `ADMIN`/`OWNER`, `formatPostDate` seguro e `useSelector` tipado com `RootState`.
+  - **Refinamentos finais e `DeletePostModal.tsx` *(novo)*:** Extraído `DeletePostModal.tsx` reutilizado em `PostList.tsx` e `posts/[id]/edit/page.tsx` (com foco inicial no botão seguro e restauração de foco ao fechar, também aplicada em `UnsavedChangesModal.tsx`); corrigido `useEffect` de `initialData` em `PostForm.tsx` para depender só de `initialData?.id` (sem risco de sobrescrever edições ao atualizar `user`); adicionado `onBusyChange` travando retorno/exclusão durante processamento da IA; `beforeunload` ativo com `isDirty` em `new/page.tsx` e `edit/page.tsx`; `id="content-error"` + `aria-invalid`/`aria-describedby` no `MDEditor`; *"Dicas de Markdown"* com `min-h-[44px]` no mobile; link redundante removido no erro de `edit/page.tsx`.
+  - **Verificação:** `npx tsc --noEmit` (FrontEnd) aprovado sem erros; reauditoria final `belezura` **aprovada sem blockers**.
+
+* **Documentação de Produto:**
+  - Criado/atualizado `docs/visao-produto-funcionalidades.md` (posicionamento nos 3 ICPs, promoção de **Publicações** para seção `2.5` do Core Operacional, avaliação atualizada dos satélites e item 4 da Onda 1 marcado como concluído).
+  - Atualizado `FrontEnd/README.md` (substituído `marketing/` por `posts/`).
+
+**3. Arquivos Criados, Alterados ou Removidos**
+
+- **Removidos (BackEnd):** `BackEnd/src/summary/schemas/reel.schema.ts`, `BackEnd/src/summary/schemas/models/reel.interface.ts`, `BackEnd/src/summary/instructions/reunion.instructions.ts`, `BackEnd/src/transcription/dto/transcription.dto.ts`
+- **Removidos (FrontEnd):** `FrontEnd/src/app/(main)/dashboard/marketing/reels/page.tsx`, `FrontEnd/src/components/summary/ReelGenerator.tsx`, `FrontEnd/src/app/api/summary/reels/generate/route.ts`, `FrontEnd/src/validations/summary.zod.ts`, `FrontEnd/src/components/AdmPost.tsx`, `FrontEnd/src/components/TextSummarizer.tsx`
+- **Criados (BackEnd):** `BackEnd/src/summary/summary.controller.spec.ts`, `BackEnd/src/transcription/transcription.controller.spec.ts`
+- **Alterados (BackEnd):** `BackEnd/src/summary/validations/summary.zod.ts`, `BackEnd/src/summary/instructions/summary.instructions.ts`, `BackEnd/src/summary/summary.service.ts`, `BackEnd/src/summary/summary.controller.ts`, `BackEnd/src/summary/summary.module.ts`, `BackEnd/src/transcription/transcription.controller.ts`, `BackEnd/src/transcription/transcription.service.ts`, `BackEnd/src/transcription/transcription.module.ts`
+- **Alterados (FrontEnd):** `FrontEnd/src/lib/services/summaryService.ts`, `FrontEnd/src/components/layout/Sidebar.tsx`, `FrontEnd/src/app/(main)/dashboard/settings/page.tsx`, `FrontEnd/src/components/posts/PostForm.tsx`, `FrontEnd/src/components/posts/PostList.tsx`, `FrontEnd/README.md`
+- **Criados/Alterados (Docs):** `docs/visao-produto-funcionalidades.md`, `documento-arquitetura-vivo.txt`
+
+---
+
 === SPRINT 45 - 19/12/2026 ===
 ### Resumo Técnico de Fechamento: Persistência Online das Tarefas Pessoais por Organização, Migração Silenciosa Idempotente, Restauração (Desfazer), SSR no ThemeProvider e Refinamentos de UX (BackEnd & FrontEnd)
 
