@@ -12,13 +12,13 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 export const metadata: Metadata = {
   title: {
     template: '%s | Cazuá',
-    default: 'Cazuá - Gestão Inteligente de Projetos',
+    default: 'Cazuá - Gestão inteligente de projetos',
   },
-  description: "Sistema B2B para construtoras e engenheiros civis. Controle almoxarifado, extrato de custos e histórico de decisões do canteiro de obras em tempo real.",
-  keywords: ['gestão de obras', 'construção civil', 'controle de custos', 'almoxarifado', 'diário de obra', 'software para construtoras'],
+  description: "Sistema online em nuvem para construtoras, escritórios de projetos e setor público. Governança de obras e demandas, parecer técnico em PDF timbrado, almoxarifado rastreável com estorno imutável, custo direto por obra e base SINAPI.",
+  keywords: ['gestão de obras', 'governança de obras', 'almoxarifado central', 'custo direto por obra', 'parecer técnico pdf', 'matriz gut', 'composições sinapi', 'software para construtoras', 'pmo engenharia', 'setor público'],
   openGraph: {
-    title: 'Cazuá - Gestão Inteligente de Projetos',
-    description: 'Conecte o canteiro de obras ao escritório. Elimine desperdícios e controle o custo real das suas construções.',
+    title: 'Cazuá - Gestão inteligente de projetos',
+    description: 'Da triagem técnica com Matriz GUT e parecer PDF timbrado ao controle de estoque com estorno imutável e base SINAPI — feito para construtoras, escritórios de projetos e setor público.',
     url: 'https://grupocazua.com.br',
     siteName: 'Cazuá',
     locale: 'pt_BR',
@@ -41,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
-      <body>
+      <body className="antialiased">
         <ThemeProvider>
           <ReduxProvider>
             <AuthInitializer>
