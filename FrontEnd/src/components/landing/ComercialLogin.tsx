@@ -1,58 +1,81 @@
-"use client";
+// FrontEnd/src/components/landing/ComercialLogin.tsx
+import { ClipboardList, Database, PackageCheck } from "lucide-react";
+import LogoBloco from "@/components/LogoBloco";
 
-import { HardHat, Activity, Wallet } from 'lucide-react';
-import LogoBloco from '@/components/LogoBloco';
+const HIGHLIGHTS = [
+  {
+    icon: ClipboardList,
+    title: "Governança Técnica & Matriz GUT",
+    description:
+      "Protocolo automático, linha do tempo auditável e parecer oficial em PDF timbrado com GPS e múltiplos assinantes.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Almoxarifado & Custo Direto Real",
+    description:
+      "Entradas por NF, aprovação de RMs, devolução de sobras e estorno contábil imutável com apropriação automática por obra.",
+  },
+  {
+    icon: Database,
+    title: "Base SINAPI & Multiempresa",
+    description:
+      "+65 mil composições pesquisáveis por UF/competência, Publicações com IA e controle de permissões por empresa.",
+  },
+];
 
 export function ComercialLogin() {
-    return (
-        <div>
-            {/* LADO DIREITO: Atualizado com Copywriting Comercial */}
-            <div className="relative hidden lg:flex h-full flex-col bg-zinc-950 text-white p-10 dark:border-r">
-                <div className="absolute inset-0 bg-zinc-950 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(139,69,19,0.3),rgba(255,255,255,0))]" />
+  const year = new Date().getFullYear();
 
-                <div className="relative z-20 flex items-center text-lg font-medium gap-2">
-                    <LogoBloco />
-                </div>
+  return (
+    <aside className="relative hidden lg:flex h-full flex-col justify-between bg-muted/40 border-l border-border text-foreground p-10 xl:p-14">
+      <div className="relative z-10">
+        <LogoBloco href="/" />
+      </div>
 
-                <div className="relative z-20 mt-auto mb-auto max-w-lg mx-auto">
-                    <h2 className="text-4xl font-bold tracking-tight mb-6 leading-tight">
-                        Controle o custo real e o histórico das suas obras.
-                    </h2>
-                    <div className="space-y-6 text-zinc-400">
-                        <div className="flex items-start gap-4">
-                            <div className="p-2 bg-zinc-900 rounded-md border border-zinc-800 text-zinc-300">
-                                <Activity className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-zinc-200 font-semibold">Histórico de Decisões Blindado</h4>
-                                <p className="text-sm leading-relaxed mt-1">Registre relatórios diários, anexos e mudanças de status. Nunca mais perca o rastro de quem aprovou o quê.</p>
-                            </div>
-                        </div>
-                        <div className="flex items-start gap-4">
-                            <div className="p-2 bg-zinc-900 rounded-md border border-zinc-800 text-zinc-300">
-                                <Wallet className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-zinc-200 font-semibold">Controle do Custo Real</h4>
-                                <p className="text-sm leading-relaxed mt-1">Consolide tudo o que foi requisitado e entregue no canteiro, separando os custos por materiais, serviços e equipamentos.</p>
-                            </div>
-                        </div>
-                        <div className="flex items-start gap-4">
-                            <div className="p-2 bg-zinc-900 rounded-md border border-zinc-800 text-zinc-300">
-                                <HardHat className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-zinc-200 font-semibold">Fim da Confusão nos Pedidos</h4>
-                                <p className="text-sm leading-relaxed mt-1">O mestre de obras solicita materiais com exatidão e o escritório aprova descontando diretamente do estoque central.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative z-20 mt-auto text-sm text-zinc-500 font-medium">
-                    © {new Date().getFullYear()} Grupo Cazuá. Sistema de Gestão para Construção Civil.
-                </div>
-            </div>
+      <div className="relative z-10 my-auto max-w-lg py-10 space-y-8">
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Sistema em nuvem para engenharia · Multiempresa
+          </p>
+          <h2 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-foreground">
+            Governança de obras, almoxarifado rastreável e custos reais.
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Plataforma única para construtoras, escritórios de projetos e setor público saírem das planilhas e do WhatsApp.
+          </p>
         </div>
-    );
+
+        <div className="space-y-4">
+          {HIGHLIGHTS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="flex items-start gap-4 rounded-md border border-border bg-card p-4"
+              >
+                <div className="p-2 rounded-md bg-primary-bg text-primary border border-primary-border shrink-0">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <p
+        suppressHydrationWarning
+        className="relative z-10 text-xs text-muted-foreground font-medium"
+      >
+        © {year} Cazuá - Gestão inteligente de projetos
+      </p>
+    </aside>
+  );
 }

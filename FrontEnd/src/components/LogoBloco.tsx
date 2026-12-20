@@ -4,19 +4,27 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-export default function LogoBloco() {
+interface LogoBlocoProps {
+  href?: string;
+}
+
+export default function LogoBloco({ href = "/dashboard" }: LogoBlocoProps) {
     return (
         <div>
-            <Link href="/dashboard" className="group">
+            <Link
+                href={href}
+                className="group inline-flex items-center min-h-[44px] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
                 {/* Bloco do Logo */}
                 <div className="flex items-center gap-3">
                     
                     {/* Imagem do Logo */}
-                    <div className="relative w-11 h-11 rounded-full overflow-hidden border-s-0 border-border shadow-sm group-hover:border-primary/50 transition-colors">
+                    <div className="relative w-11 h-11 rounded-full overflow-hidden shadow-sm">
                         <Image
                             src="/logo-cazua.png"
-                            alt="Logo Cazuá"
+                            alt=""
                             fill
+                            sizes="44px"
                             className="object-cover"
                             priority
                         />

@@ -63,7 +63,7 @@ src/app/
 │       ├── planning/      # Orçamentos e Composições de Custo
 │       ├── people/        # Gestão de Equipes (RBAC)
 │       ├── storage/       # Acervo Digital (Cloudflare R2)
-│       ├── marketing/     # Automações de IA (Reels/Resumos)
+│       ├── posts/         # Comunicados Internos, Procedimentos e Avisos
 │       └── master-admin/  # Painel de Controle de Tenants (Super Admin)
 ├── api/                   # Camada BFF (Proxy para o NestJS backend)
 
